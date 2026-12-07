@@ -3,6 +3,10 @@ using System.Collections;
 using System.IO;
 using System.Linq;
 using System.Reflection;
+<<<<<<< HEAD
+=======
+using BepInEx.Unity.IL2CPP.Utils;
+>>>>>>> ec0d51f075e6072c9568c60896f7ac64c937df41
 using EFT.UI;
 using HarmonyLib;
 using UnityEngine;
@@ -16,6 +20,7 @@ namespace MusicExtender.Patches
 {
     public static class MusicManager
     {
+<<<<<<< HEAD
         private const string ResourcesFolder = "Resources";
         private const string CoreBundleName = "music.bundle";
         private const string CustomPacksFolder = "Custom";
@@ -30,20 +35,34 @@ namespace MusicExtender.Patches
         public static bool IsInitialized => _isInitialized;
         public static AudioClip[] CustomMusicClips => _customMusicClips;
         public static int PackTrackCount { get; private set; }
+=======
+        private static AssetBundle _musicBundle;
+        private static AudioClip[] _customMusicClips;
+        private static bool _isInitialized;
+
+        public static bool IsInitialized => _isInitialized;
+        public static AudioClip[] CustomMusicClips => _customMusicClips;
+        private static AudioClip[] _playlist;
+        public static AudioClip[] Playlist => _playlist;
+>>>>>>> ec0d51f075e6072c9568c60896f7ac64c937df41
 
         public static bool LoadMusicBundle()
         {
             if (_isInitialized)
                 return _customMusicClips != null && _customMusicClips.Length > 0;
 
+<<<<<<< HEAD
             _isInitialized = true;
             PackTrackCount = 0;
 
+=======
+>>>>>>> ec0d51f075e6072c9568c60896f7ac64c937df41
             try
             {
                 string modPath = Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location);
                 if (string.IsNullOrEmpty(modPath))
                 {
+<<<<<<< HEAD
                     Plugin.LogSource.LogError("Could not resolve the MusicExtender plugin folder.");
                     return false;
                 }
@@ -152,6 +171,32 @@ namespace MusicExtender.Patches
 
                 Il2CppSystem.Type audioClipType = Il2CppType.From(typeof(AudioClip));
                 var assets = bundle.LoadAllAssets(audioClipType);
+=======
+                    _isInitialized = true;
+                    return false;
+                }
+
+                string bundlePath = Path.Combine(modPath, "Resources", "music.bundle");
+
+                if (!File.Exists(bundlePath))
+                {
+                    Plugin.LogSource.LogWarning($"Music bundle not found: {bundlePath}.");
+                    _isInitialized = true;
+                    return false;
+                }
+
+                _musicBundle = AssetBundle.LoadFromFile(bundlePath);
+
+                if (!_musicBundle)
+                {
+                    Plugin.LogSource.LogError($"Failed to load music bundle: {bundlePath}");
+                    _isInitialized = true;
+                    return false;
+                }
+
+                Il2CppSystem.Type audioClipType = Il2CppType.From(typeof(AudioClip));
+                var assets = _musicBundle.LoadAllAssets(audioClipType);
+>>>>>>> ec0d51f075e6072c9568c60896f7ac64c937df41
 
                 var clips = new List<AudioClip>();
                 if (assets != null)
@@ -165,6 +210,7 @@ namespace MusicExtender.Patches
                     }
                 }
 
+<<<<<<< HEAD
                 if (clips.Count == 0)
                 {
                     Plugin.LogSource.LogWarning($"Bundle has no AudioClip assets: {bundlePath}");
@@ -222,6 +268,72 @@ namespace MusicExtender.Patches
         private static Il2CppReferenceArray<AudioClip> ToIl2CppArray(AudioClip[] clips)
         {
             return new Il2CppReferenceArray<AudioClip>(clips);
+=======
+                _customMusicClips = clips.ToArray();
+
+                if (_customMusicClips.Length == 0)
+                {
+                    Plugin.LogSource.LogWarning("Music bundle contains NO AudioClip assets.");
+                    _isInitialized = true;
+                    return false;
+                }
+
+                Plugin.LogSource.LogInfo($"Loaded {_customMusicClips.Length} custom music tracks");
+                _isInitialized = true;
+                return true;
+            }
+            catch (Exception ex)
+            {
+                Plugin.LogSource.LogError($"Error loading music bundle: {ex}");
+                _isInitialized = true;
+                return false;
+            }
+        }
+
+        // Both deprecated
+        public static bool BuildPlaylist(AudioClip[] vanillaMusic, bool customOnly)
+        {
+            if (_customMusicClips == null || _customMusicClips.Length == 0)
+                return false;
+
+            if (customOnly)
+            {
+                _playlist = _customMusicClips
+                    .OrderBy(x => UnityEngine.Random.value)
+                    .ToArray();
+            }
+            else
+            {
+                _playlist = vanillaMusic
+                    .Concat(_customMusicClips)
+                    .OrderBy(x => UnityEngine.Random.value)
+                    .ToArray();
+            }
+
+            return _playlist.Length > 0;
+        }
+
+        public static AudioClip[] GetCombinedPlaylist(AudioClip[] vanillaMusic, bool customOnly)
+        {
+            if (_customMusicClips == null || _customMusicClips.Length == 0)
+                return vanillaMusic ?? Array.Empty<AudioClip>();
+
+            if (vanillaMusic == null || vanillaMusic.Length == 0)
+                return customOnly ? _customMusicClips : Array.Empty<AudioClip>();
+
+            if (customOnly)
+                return _customMusicClips.OrderBy(x => UnityEngine.Random.value).ToArray();
+
+            return vanillaMusic
+                .Concat(_customMusicClips)
+                .OrderBy(x => UnityEngine.Random.value)
+                .ToArray();
+        }
+
+        public static void SetPlaylist(AudioClip[] playlist)
+        {
+            _playlist = playlist;
+>>>>>>> ec0d51f075e6072c9568c60896f7ac64c937df41
         }
     }
 
@@ -270,7 +382,11 @@ namespace MusicExtender.Patches
     {
         protected override MethodBase GetTargetMethod()
         {
+<<<<<<< HEAD
             return AccessTools.Method(typeof(GUISounds), nameof(GUISounds.PlayMenuAudio));
+=======
+            return AccessTools.Method(typeof(GUISounds), nameof(GUISounds.PlayMenuBackgroundMusic));
+>>>>>>> ec0d51f075e6072c9568c60896f7ac64c937df41
         }
 
         [PatchPrefix]
@@ -278,11 +394,61 @@ namespace MusicExtender.Patches
         {
             try
             {
+<<<<<<< HEAD
                 MusicManager.ApplyMenuMusicOverlay(__instance);
+=======
+                if (!MusicManager.IsInitialized && !MusicManager.LoadMusicBundle())
+                    return true;
+
+                if (MusicManager.CustomMusicClips == null || MusicManager.CustomMusicClips.Length == 0)
+                    return true;
+
+                // Read via interop property
+                Il2CppReferenceArray<AudioClip> vanillaArr = __instance._mainMenuMusic;
+
+                if (vanillaArr == null)
+                {
+                    Plugin.LogSource.LogWarning("_mainMenuMusic is null (Init not done yet?).");
+                    return true;
+                }
+
+                AudioClip[] vanilla = vanillaArr.ToArray();
+
+                if (vanilla.Length == 0)
+                {
+                    Plugin.LogSource.LogWarning("_mainMenuMusic is empty.");
+                    return true;
+                }
+
+                if (MusicManager.Playlist == null)
+                {
+                    AudioClip[] combined = Plugin.CustomOnly.Value
+                        ? MusicManager.CustomMusicClips
+                            .OrderBy(_ => UnityEngine.Random.value).ToArray()
+                        : vanilla
+                            .Concat(MusicManager.CustomMusicClips)
+                            .OrderBy(_ => UnityEngine.Random.value).ToArray();
+
+                    MusicManager.SetPlaylist(combined);
+
+                    var newArr = new Il2CppReferenceArray<AudioClip>(combined.Length);
+                    for (int i = 0; i < combined.Length; i++)
+                        newArr[i] = combined[i];
+
+                    __instance._mainMenuMusic = newArr;
+
+                    Plugin.LogSource.LogInfo(
+                        $"Installed playlist: {combined.Length} tracks " +
+                        $"({MusicManager.CustomMusicClips.Length} custom, {vanilla.Length} vanilla).");
+                }
+
+                return true;
+>>>>>>> ec0d51f075e6072c9568c60896f7ac64c937df41
             }
             catch (Exception ex)
             {
                 Plugin.LogSource.LogError($"Error in MenuMusicPlayPatch: {ex}");
+<<<<<<< HEAD
             }
 
             return true;
@@ -306,10 +472,14 @@ namespace MusicExtender.Patches
             catch (Exception ex)
             {
                 Plugin.LogSource.LogError($"Error in MenuMusicBasePatch: {ex}");
+=======
+                return true;
+>>>>>>> ec0d51f075e6072c9568c60896f7ac64c937df41
             }
         }
     }
 
+<<<<<<< HEAD
     public class StopMenuAudioPatch : ModulePatch
     {
         protected override MethodBase GetTargetMethod()
@@ -321,6 +491,20 @@ namespace MusicExtender.Patches
         private static bool Prefix(GUISounds __instance, float transitionTime, Il2CppSystem.Action callback)
         {
             if (!MusicManager.IsInitialized || MusicManager.CustomMusicClips == null || MusicManager.CustomMusicClips.Length == 0)
+=======
+    public class StopMenuBackgroundMusicWithDelayPatch : ModulePatch
+    {
+        protected override MethodBase GetTargetMethod()
+        {
+            return AccessTools.Method(typeof(GUISounds), nameof(GUISounds.StopMenuBackgroundMusicWithDelay));
+        }
+
+        [PatchPrefix]
+        private static bool Prefix(GUISounds __instance, float transitionTime, Action callback)
+        {
+            if (!MusicManager.IsInitialized || MusicManager.CustomMusicClips == null ||
+                MusicManager.CustomMusicClips.Length == 0)
+>>>>>>> ec0d51f075e6072c9568c60896f7ac64c937df41
                 return true;
 
             try
@@ -339,12 +523,20 @@ namespace MusicExtender.Patches
             }
             catch (Exception ex)
             {
+<<<<<<< HEAD
                 Plugin.LogSource.LogError($"Error in StopMenuAudioPatch: {ex}");
+=======
+                Plugin.LogSource.LogError($"Error in StopMenuBackgroundMusicWithDelayPatch: {ex}");
+>>>>>>> ec0d51f075e6072c9568c60896f7ac64c937df41
                 return true;
             }
         }
 
+<<<<<<< HEAD
         private static IEnumerator DelayedCallback(float delay, Il2CppSystem.Action callback)
+=======
+        private static IEnumerator DelayedCallback(float delay, Action callback)
+>>>>>>> ec0d51f075e6072c9568c60896f7ac64c937df41
         {
             yield return new WaitForSeconds(delay);
             callback?.Invoke();
@@ -366,11 +558,19 @@ namespace MusicExtender.Patches
         }
     }
 
+<<<<<<< HEAD
     public class PlayMenuAudioDelayedPatch : ModulePatch
     {
         protected override MethodBase GetTargetMethod()
         {
             return AccessTools.Method(typeof(GUISounds), nameof(GUISounds.PlayMenuAudioDelayed));
+=======
+    public class PlayMenuBackgroundMusicDelayedPatch : ModulePatch
+    {
+        protected override MethodBase GetTargetMethod()
+        {
+            return AccessTools.Method(typeof(GUISounds), nameof(GUISounds.PlayMenuBackgroundMusicDelayed));
+>>>>>>> ec0d51f075e6072c9568c60896f7ac64c937df41
         }
 
         [PatchPrefix]
@@ -399,7 +599,11 @@ namespace MusicExtender.Patches
             }
             catch (Exception ex)
             {
+<<<<<<< HEAD
                 Plugin.LogSource.LogError($"Error in PlayMenuAudioDelayedPatch: {ex}");
+=======
+                Plugin.LogSource.LogError($"Error in PlayMenuBackgroundMusicDelayedPatch: {ex}");
+>>>>>>> ec0d51f075e6072c9568c60896f7ac64c937df41
                 return true;
             }
         }
@@ -407,8 +611,16 @@ namespace MusicExtender.Patches
         private static IEnumerator DelayedPlayMusic(GUISounds instance, float delay, Il2CppSystem.Action callback)
         {
             yield return new WaitForSeconds(delay);
+<<<<<<< HEAD
             instance.PlayMenuAudio();
             callback?.Invoke();
         }
     }
 }
+=======
+            instance.PlayMenuBackgroundMusic();
+            callback?.Invoke();
+        }
+    }
+}
+>>>>>>> ec0d51f075e6072c9568c60896f7ac64c937df41

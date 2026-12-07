@@ -1,7 +1,11 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
+<<<<<<< HEAD
     <TargetFramework>net10.0</TargetFramework>
+=======
+    <TargetFramework>net6.0</TargetFramework>
+>>>>>>> ec0d51f075e6072c9568c60896f7ac64c937df41
     <Nullable>disable</Nullable>
     <Authors>harmony</Authors>
     <AssemblyName>MusicExtender</AssemblyName>
